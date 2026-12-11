@@ -92,6 +92,18 @@
           }
         }
       }
+    },
+    "Revenue": {
+      "title": "Revenue",
+      "description": "Receita (repasse) do Acompanhamento Financeiro. Separada das despesas (LedgerEntry) — nunca gravada como despesa negativa. Pode haver mais de uma por competência.",
+      "type": "object",
+      "properties": {
+        "referenceMonth": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$", "description": "Competência do repasse (AAAA-MM), exibida como 'Dezembro/2026'" },
+        "amount": { "type": "number", "exclusiveMinimum": 0, "description": "Valor do repasse em reais (número, nunca string formatada)" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "authorUid": { "type": "string", "description": "UID de quem cadastrou (deve ser o usuário autenticado)" }
+      },
+      "required": ["referenceMonth", "amount", "createdAt", "authorUid"]
     }
   },
   "firestore": {
@@ -114,6 +126,10 @@
     "/settings/partnership": {
       "schema": "PartnershipSettings",
       "description": "Dados fixos da parceria/instrumento usados no Relatório Final."
+    },
+    "/revenues/{revenueId}": {
+      "schema": "Revenue",
+      "description": "Receitas (repasses). Painel: Total da Receita = Σ amount; Saldo Financeiro = Total da Receita − Total Executado. Leitura: admin, canAccessEntry ou canAccessReport. Criação: admin, schema fechado, amount > 0. Sem edição/exclusão pelo app."
     }
   }
 }

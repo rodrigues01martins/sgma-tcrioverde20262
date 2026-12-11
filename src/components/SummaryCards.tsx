@@ -6,6 +6,8 @@ interface SummaryCardsProps {
   totalOrcado: number;
   totalExecutado: number;
   totalSaldo: number;
+  totalReceita: number;
+  saldoFinanceiro: number;
   percentTotal: number;
   criticalItems: number;
   totalRecords: number;
@@ -16,6 +18,8 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
   totalOrcado,
   totalExecutado,
   totalSaldo,
+  totalReceita,
+  saldoFinanceiro,
   percentTotal,
   criticalItems,
   totalRecords,
@@ -31,11 +35,33 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
     { label: 'Última Alteração', value: <span className="text-sm">{lastAudit}</span>, tone: 'neutral' as const },
   ];
 
+  // Saldo negativo é comunicado por texto (sinal "-" no valor + descrição),
+  // não só pela cor.
+  const saldoNegativo = saldoFinanceiro < 0;
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-4 mb-8">
-      {cards.map((card, idx) => (
-        <KpiCard key={idx} label={card.label} value={card.value} tone={card.tone} />
-      ))}
+    <div className="mb-8 space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-4">
+        {cards.map((card, idx) => (
+          <KpiCard key={idx} label={card.label} value={card.value} tone={card.tone} />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <KpiCard
+          label="Total da Receita"
+          value={fmt.format(totalReceita)}
+          tone="primary"
+          description="Soma dos repasses cadastrados em Cadastrar Receita"
+        />
+        <KpiCard
+          label="Saldo Financeiro"
+          value={fmt.format(saldoFinanceiro)}
+          tone={saldoNegativo ? 'danger' : 'success'}
+          description={saldoNegativo
+            ? 'Saldo negativo: o Total Executado supera o Total da Receita'
+            : 'Total da Receita − Total Executado'}
+        />
+      </div>
     </div>
   );
 };

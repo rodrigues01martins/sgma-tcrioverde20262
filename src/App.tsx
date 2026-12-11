@@ -9,18 +9,20 @@ import { ExpenseForm } from './components/ExpenseForm';
 import { Ledger } from './components/Ledger';
 import { BudgetStatus } from './components/BudgetStatus';
 import { BudgetItems } from './components/BudgetItems';
+import { RevenueForm } from './components/RevenueForm';
 import { EditModal } from './components/EditModal';
 import { Toast } from './components/Toast';
 import { Login } from './components/Login';
 import { DimensionSelect, Dimension } from './components/DimensionSelect';
 import { ApuracaoMensal } from './components/ApuracaoMensal';
 import { MonitoramentoAvaliacao } from './components/MonitoramentoAvaliacao';
-import { BudgetItem, LedgerEntry } from './types';
+import { BudgetItem, LedgerEntry, Revenue } from './types';
 import { UserManagement } from './components/UserManagement';
 import { DEFAULT_PERMISSIONS } from './config/permissions';
 import { getSpentForItem as calcSpentForItem } from './lib/utils';
+import { calcularTotalReceita, calcularSaldoFinanceiro } from './lib/revenue';
 
-type FinanceiroTab = 'entry' | 'despesas' | 'report' | 'itens';
+type FinanceiroTab = 'entry' | 'despesas' | 'report' | 'itens' | 'receitas';
 
 function getStoredDimension(): Dimension | null {
   try {
@@ -39,6 +41,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<FinanceiroTab>('entry');
   const [ledgerEntries, setLedgerEntries] = useState<LedgerEntry[]>([]);
   const [budgetItems, setBudgetItems] = useState<BudgetItem[]>([]);
+  const [revenues, setRevenues] = useState<Revenue[]>([]);
   const [toast, setToast] = useState({ message: '', isVisible: false });
   const [editingEntry, setEditingEntry] = useState<LedgerEntry | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -158,6 +161,18 @@ export function App() {
     }, (error) => console.error("Erro Firestore:", error));
     return () => unsubscribe();
   }, [user, isDemoMode]);
+
+  // Receitas (repasses) — mesma estratégia de listener das demais coleções
+  // financeiras; só assina quem pode ler o módulo financeiro (as regras
+  // negariam a leitura aos demais).
+  const podeLerFinanceiro = isAdmin || canAccessEntry || canAccessReport;
+  useEffect(() => {
+    if (!user || !podeLerFinanceiro) { setRevenues([]); return; }
+    const unsubscribe = onSnapshot(collection(db, 'revenues'), (snapshot) => {
+      setRevenues(snapshot.docs.map(d => ({ ...d.data(), id: d.id } as Revenue)));
+    }, (error) => console.error("Erro Firestore:", error));
+    return () => unsubscribe();
+  }, [user, podeLerFinanceiro]);
 
   const chooseDimension = (d: Dimension) => {
     setDimension(d);
@@ -299,13 +314,18 @@ export function App() {
           hour: '2-digit', minute: '2-digit'
         })
       : '-';
+    // Total da Receita e Saldo Financeiro reutilizam o MESMO totalExecutado
+    // acima (fonte única do Painel) — sem cálculo paralelo de despesas.
+    const totalReceita = calcularTotalReceita(revenues);
     return {
       totalOrcado, totalExecutado,
       totalSaldo: totalOrcado - totalExecutado,
+      totalReceita,
+      saldoFinanceiro: calcularSaldoFinanceiro(totalReceita, totalExecutado),
       percentTotal: totalOrcado > 0 ? (totalExecutado / totalOrcado) * 100 : 0,
       criticalItems, lastAudit,
     };
-  }, [ledgerEntries, budgetItems]);
+  }, [ledgerEntries, budgetItems, revenues]);
 
   const chartData = useMemo(() => {
     const monthlyMap = new Map<string, number>();
@@ -478,6 +498,14 @@ export function App() {
               Cadastrar Itens
             </button>
           )}
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab('receitas')}
+              className={`px-6 py-2.5 rounded-xl font-bold transition-all ${activeTab === 'receitas' ? 'bg-[#007770] text-white shadow-lg' : 'bg-white text-[#007770] border'}`}
+            >
+              Cadastrar Receita
+            </button>
+          )}
         </div>
 
         {/* ── Aba: Novo Lançamento ── */}
@@ -506,6 +534,8 @@ export function App() {
               totalOrcado={totals.totalOrcado}
               totalExecutado={totals.totalExecutado}
               totalSaldo={totals.totalSaldo}
+              totalReceita={totals.totalReceita}
+              saldoFinanceiro={totals.saldoFinanceiro}
               percentTotal={totals.percentTotal}
               totalRecords={ledgerEntries.length}
               lastAudit={totals.lastAudit}
@@ -528,6 +558,11 @@ export function App() {
         {/* ── Aba: Itens do Plano — acesso restrito a admins ── */}
         {activeTab === 'itens' && isAdmin && (
           <BudgetItems budgetItems={budgetItems} showToast={showToast} />
+        )}
+
+        {/* ── Aba: Cadastrar Receita — mesma autorização de Cadastrar Itens ── */}
+        {activeTab === 'receitas' && isAdmin && (
+          <RevenueForm revenues={revenues} showToast={showToast} />
         )}
 
       </div>

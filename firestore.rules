@@ -147,6 +147,28 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Receitas (repasses) do Acompanhamento Financeiro — coleção própria,
+    // separada das despesas (ledger) e dos itens do plano (budgetItems).
+    // Leitura: mesma fronteira do restante do módulo financeiro.
+    // Criação: mesma autorização de "Cadastrar Itens" (admin), com schema
+    // fechado — exatamente referenceMonth ("AAAA-MM"), amount (número > 0),
+    // createdAt e authorUid (o próprio usuário). Edição e exclusão não fazem
+    // parte desta etapa: negadas pelo app (correção só pelo Console).
+    match /revenues/{revenueId} {
+      allow read: if isAdmin() || hasPermission('canAccessEntry') || hasPermission('canAccessReport');
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasOnly(['referenceMonth', 'amount', 'createdAt', 'authorUid']) &&
+        request.resource.data.keys().hasAll(['referenceMonth', 'amount', 'createdAt', 'authorUid']) &&
+        request.resource.data.referenceMonth is string &&
+        request.resource.data.referenceMonth.matches('[0-9]{4}-(0[1-9]|1[0-2])') &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0 &&
+        request.resource.data.amount < 1000000000000 &&
+        request.resource.data.createdAt is string &&
+        request.resource.data.authorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
     // ── Configurações da parceria (dados fixos do relatório final) ─
     match /settings/{docId} {
       allow read: if isAuthenticated();

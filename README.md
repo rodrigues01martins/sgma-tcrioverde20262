@@ -21,7 +21,8 @@ Após o login, o usuário escolhe uma dimensão (`DimensionSelect`). Acompanhame
 - **Itens do Plano de Trabalho** (etapa, grupo, categoria, valor previsto) cadastrados e editados pelo administrador
 - **Novo Lançamento** de despesas vinculadas a um item do plano, com anexo de PDF (Nota Fiscal/comprovante) e máscara monetária brasileira (milhar `.`, decimal `,`) nos campos de valor
 - **Fluxo de aprovação** (Em análise → Pendente/Aprovado/Desaprovado), restrito a administradores
-- **Painel**: cards de resumo, gráficos de execução por categoria/grupo/etapa/mês, tabela de lançamentos com filtros, análise de saldo por item (com destaque de itens críticos)
+- **Cadastrar Receita** (administrador): registro dos repasses — Mês do Repasse (competência `AAAA-MM`) e Valor do Repasse; vários repasses podem existir na mesma competência
+- **Painel**: cards de resumo (incluindo **Total da Receita** = soma dos repasses cadastrados, e **Saldo Financeiro** = Total da Receita − Total Executado, que pode ser negativo), gráficos de execução por categoria/grupo/etapa/mês, tabela de lançamentos com filtros, análise de saldo por item (com destaque de itens críticos)
 - **Exportação CSV** dos lançamentos
 
 ### Apuração Mensal
@@ -82,7 +83,7 @@ Sem essas variáveis cadastradas no ambiente de deploy, a Gestão de Usuários (
 
 ## Estrutura de dados (Firestore)
 
-`firebase-blueprint.json` documenta o schema das coleções originais do módulo financeiro (`users`, `budgetItems`, `ledger`, `settings/partnership`) — ele **não foi atualizado** para as coleções adicionadas pelo módulo de Monitoramento e Avaliação. As demais coleções em uso (ver `firestore.rules` para as regras completas):
+`firebase-blueprint.json` documenta o schema das coleções do módulo financeiro (`users`, `budgetItems`, `ledger`, `revenues`, `settings/partnership`) — ele **não foi atualizado** para as coleções adicionadas pelo módulo de Monitoramento e Avaliação. As demais coleções em uso (ver `firestore.rules` para as regras completas):
 
 | Coleção | Conteúdo |
 |---|---|

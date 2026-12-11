@@ -28,6 +28,19 @@ export interface LedgerEntry {
   auditComment?: string;
 }
 
+// Receita (repasse) do Acompanhamento Financeiro — coleção `revenues`.
+// Separada das despesas (`ledger`) e dos itens do plano (`budgetItems`):
+// receita nunca é gravada como despesa negativa.
+export interface Revenue {
+  id: string;
+  /** Competência do repasse, "AAAA-MM" (ordenável; exibida como "Dezembro/2026"). */
+  referenceMonth: string;
+  /** Valor em reais, número (nunca string formatada). Sempre > 0. */
+  amount: number;
+  createdAt: string;
+  authorUid: string;
+}
+
 export interface AuditLogEntry {
   timestamp: string;
   action: string;
